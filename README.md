@@ -9,3 +9,5 @@ Free tools for students: grade and GPA calculators, a citation maker, a study ti
 Look at it on your computer: `python3 -m http.server 8012`, then open http://127.0.0.1:8012
 
 The font is Atkinson Hyperlegible Next, under the licence in `font-licence.txt`.
+
+`www-redirect/` is a small Cloudflare Worker that sends the www address to the main one.
