@@ -52,8 +52,9 @@ if (typeof document !== "undefined") {
   if (mode === "final") {
     const run = () => {
       const now = num($("now").value), weight = num($("weight").value), want = num($("want").value), out = $("lines");
-      if ([now, weight, want].some(isNaN) || weight <= 0 || weight > 100) { answer("–", "Fill in the three boxes. The final’s weight is a number from 1 to 100."); out.hidden = true; return; }
+      if ([now, weight, want].some(isNaN) || weight <= 0 || weight > 100) { answer("–", "Fill in the three boxes. The final’s weight is a number from 1 to 100."); out.hidden = true; ring(0); return; }
       const need = finalNeeded(now, weight, want), most = finalWith(now, weight, 100);
+      ring(need / 100, need > 100 ? "hard" : need <= 70 ? "easy" : "");
       answer(tidy(Math.max(0, need), 1) + "%", need <= 0 ? `You’ve already got it. Even a zero on the final leaves you with ${tidy(finalWith(now, weight, 0), 1)}%.`
         : need > 100 ? `That’s more than 100, so ${tidy(want, 1)}% is out of reach without bonus marks. With a perfect final you’d finish with ${tidy(most, 1)}%.`
         : `is what you need on the final to finish with ${tidy(want, 1)}%.` + (need > 90 ? " Tough, but possible." : need < 50 ? " You’re in good shape." : ""));
@@ -67,7 +68,7 @@ if (typeof document !== "undefined") {
   }
 
   if (mode === "percent") {
-    const run = () => { const p = num($("percent").value); if (isNaN(p)) return answer("–", "Type a percentage."); const [, letter, points] = letterFor(p); answer(points.toFixed(1), `is the usual GPA for ${tidy(p, 1)}%, which is ${/^[AF]/.test(letter) ? "an" : "a"} ${letter}.`); };
+    const run = () => { const p = num($("percent").value); ring(p / 100); if (isNaN(p)) return answer("–", "Type a percentage."); const [, letter, points] = letterFor(p); answer(points.toFixed(1), `is the usual GPA for ${tidy(p, 1)}%, which is ${/^[AF]/.test(letter) ? "an" : "a"} ${letter}.`); };
     $("tool").addEventListener("input", run); run();
   }
 
@@ -77,6 +78,7 @@ if (typeof document !== "undefined") {
     const old = load("class"); let s = { want: String(old?.want ?? "80"), rows: Array.isArray(old?.rows) && old.rows.length ? old.rows.map(clean) : [{ n: "Assignments", got: "42", of: "50", w: "20" }, { n: "Midterm", got: "71", of: "100", w: "30" }, { n: "Final", got: "", of: "100", w: "50" }] };
     const run = () => {
       const g = classGrade(s.rows), left = 100 - g.weight, want = num(s.want), total = s.rows.reduce((a, r) => a + (num(r.w) || 0), 0);
+      ring(g.now / 100);
       if (isNaN(g.now)) answer("–", "Add a mark and its weight to see your grade so far.");
       else {
         const need = left > 0 ? (want - g.points) / left * 100 : NaN;
@@ -107,12 +109,15 @@ if (typeof document !== "undefined") {
       return { scale: uni ? uni.id : Object.hasOwn(SCALES, o.scale) ? o.scale : "four", own: f.own.map((v, i) => str(o.own?.[i], v)), prior: { gpa: str(o.prior?.gpa, ""), credits: str(o.prior?.credits, "") }, want: str(o.want, f.want), next: str(o.next, f.next),
         terms: o.terms.slice(0, 20).map((t, i) => ({ n: str(t?.n, "Term " + (i + 1)), rows: (Array.isArray(t?.rows) ? t.rows : []).slice(0, 30).map(r => ({ n: str(r?.n, ""), g: str(r?.g, ""), c: str(r?.c, "3"), t: Object.hasOwn(EXTRA, r?.t) ? r.t : "regular" })) })) };
     };
-    let shared = false, s;
+    let shared = false, cheered = false, ready = false, s;
     try { const h = location.hash.match(/^#g=(.+)$/); if (h) { s = clean(JSON.parse(decodeURIComponent(atob(h[1])))); shared = true; } } catch { /* a broken link just opens the calculator */ }
     s = s || clean(load(key));
     const run = () => {
       const { terms, all } = gpa(s, school), value = all.points / all.credits, top = s.scale === "own" ? Math.max(...s.own.map(num).filter(n => !isNaN(n))) : SCALES[s.scale].top;
       const percent = SCALES[s.scale].percent, show = v => showGpa(s, v), called = uni?.percent ? "average" : "GPA";
+      ring(all.credits ? value / (top + (school && !percent ? 1 : 0)) : 0);
+      // Confetti once, when a change takes you past your goal.
+      const there = all.credits > 0 && value >= num(s.want); if (there && !cheered && ready) confetti(); cheered = there;
       if (!all.credits) answer("–", `Pick a grade for your first course to see your ${called}.`);
       else if (school) { const plain = gpa(s, false).all; answer(show(value), `is your weighted GPA. Unweighted, it’s ${show(plain.points / plain.credits)}.`); }
       else answer(show(value), `is your ${s.terms.length > 1 || num(s.prior.credits) > 0 ? called + " over everything" : called}, from ${tidy(all.credits)} ${unit}.`);
@@ -153,6 +158,6 @@ if (typeof document !== "undefined") {
     $("clear").onclick = () => { if (!confirm("Clear all your courses and start again?")) return; s = fresh(); shared = false; history.replaceState(null, "", location.pathname); draw(); };
     $("share").onclick = () => copy(location.href.split("#")[0] + "#g=" + btoa(encodeURIComponent(JSON.stringify(s))));
     if (shared) { $("note").textContent = "This came from a shared link. Changes you make here won’t replace your own saved courses."; $("note").hidden = false; }
-    draw();
+    draw(); ready = true;
   }
 }

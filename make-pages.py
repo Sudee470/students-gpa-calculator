@@ -35,6 +35,24 @@ GROUPS = [
         ("how-to-raise-your-gpa", "How to raise your GPA", "What moves it, with real numbers"),
         ("how-to-cite-a-website", "How to cite a website", "In all three styles, even with no author"),
         ("how-to-study-for-finals", "How to study for finals", "A two-week plan that works")])]
+ICONS = {  # simple 24 by 24 line drawings
+    "final-grade-calculator": "M5 3h10l4 4v14H5zM15 3v4h4M8.500 14l2.500 2.500 4.500-5",
+    "index": "M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01",
+    "high-school-gpa-calculator": "M2 9l10-5 10 5-10 5zM6 11.500V17c3 2.500 9 2.500 12 0v-5.500M22 9v6",
+    "grade-calculator": "M4 20V11M10 20V5M16 20v-7M21 20H2",
+    "percent-to-gpa": "M19 5L5 19M7 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+    "citation-generator": "M4 17c3 0 5-2 5-6V7H4v5h4M14 17c3 0 5-2 5-6V7h-5v5h4",
+    "apa-citation-generator": "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6",
+    "mla-citation-generator": "M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zM12 6v14",
+    "chicago-citation-generator": "M4 6h16M4 11h16M4 18h7M15 15l2-1v6",
+    "word-counter": "M4 6h16M4 11h16M4 16h9M17 14v6M14 17h6",
+    "study-timer": "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M9 2h6",
+    "assignment-planner": "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",
+    "how-to-raise-your-gpa": "M3 17l6-6 4 4 8-9M15 6h6v6",
+    "how-to-cite-a-website": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+    "how-to-study-for-finals": "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 11c.6.5.8 1 .8 1.500h5.400c0-.5.2-1 .8-1.500A6 6 0 0 0 12 3z"}
+icon = lambda n: f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{ICONS[n]}"/></svg>'
+ART = '''<svg class="art" viewBox="0 0 300 130" aria-hidden="true"><g class="float a"><rect x="34" y="22" width="78" height="96" rx="7" fill="#fff" stroke="#1b1b3a" stroke-width="3" transform="rotate(-8 73 70)"/><g transform="rotate(-8 73 70)"><path d="M48 78h50M48 90h50M48 102h32" stroke="#c6cbe8" stroke-width="4" stroke-linecap="round"/><path d="M53 62l10-28 10 28M57 53h12M82 40v14M75 47h14" fill="none" stroke="#e0406a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></g><g class="float b"><g transform="rotate(32 170 66)"><path d="M160 20h20v72h-20z" fill="#ffd23c" stroke="#1b1b3a" stroke-width="3"/><path d="M160 92h20l-10 22z" fill="#ffe7c2" stroke="#1b1b3a" stroke-width="3" stroke-linejoin="round"/><path d="M167 107l3 7 3-7z" fill="#1b1b3a"/><path d="M160 8h20v12h-20z" fill="#ff8fc4" stroke="#1b1b3a" stroke-width="3"/></g></g><g class="float c"><circle cx="252" cy="62" r="33" fill="#8fe8a8" stroke="#1b1b3a" stroke-width="3"/><path d="M237 63l11 11 20-23" fill="none" stroke="#1b1b3a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'''
 TONE = {n: tone for _, tone, items in GROUPS for n, _, _ in items}
 href = lambda n: "./" if n == "index" else n + ".html"
 listed = []
@@ -43,7 +61,7 @@ def tools(now=""):
     def group(g, tone, items):
         items = [i for i in items if i[0] != now]
         if tone == "orange": return f'<h3>{"GPA calculator for your university" if now == "index" else g}</h3><ul class="chips orange">' + "".join(f'<li><a href="{href(n)}">{t}</a></li>' for n, t, _ in sorted(items, key=lambda i: i[0] == "gpa-scales-canada")) + "</ul>"
-        return f'<h3>{g}</h3><ul class="tools {tone}">' + "".join(f'<li><a href="{href(n)}"><b>{t}</b><span>{d}</span></a></li>' for n, t, d in items) + "</ul>"
+        return f'<h3>{g}</h3><ul class="tools {tone}">' + "".join(f'<li><a href="{href(n)}">{icon(n)}<div><b>{t}</b><span>{d}</span></div></a></li>' for n, t, d in items) + "</ul>"
     return '<section class="wrap" id="all"><h2>' + ("More free student tools" if now == "index" else "More tools") + "</h2>" + "".join(group(*g) for g in GROUPS) + "</section>"
 
 def faq(items): return '<section class="wrap"><h2>Common questions</h2>' + "".join(f"<h3>{q}</h3><p>{a}</p>" for q, a in items) + "</section>"
@@ -82,7 +100,7 @@ def page(name, title, about, h1, lead, body, tool="", scripts=(), style="", net=
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><a class="brand" href="{root or "./"}">{LOGO}{NAME}</a>{"" if name == "404" else f'<nav aria-label="Main tools">{nav}</nav>'}</header>
 <main id="main">
-''' + (f'<div class="desk"><div class="wrap"><h1>{h1}</h1><p class="lead">{lead}</p>\n{body.split("<!--below-->")[0]}</div></div>\n{body.split("<!--below-->")[1]}' if "<!--below-->" in body else f'<div class="wrap prose"><h1>{h1}</h1>{f"<p class=lead>{lead}</p>" if lead else ""}{body.split("<!--tools-->")[0]}</div>{body.split("<!--tools-->")[1] if "<!--tools-->" in body else ""}') + f'''
+''' + (f'<div class="desk"><div class="wrap"><div class="top"><div><h1>{h1}</h1><p class="lead">{lead}</p></div>{ART}</div>\n{body.split("<!--below-->")[0]}</div></div>\n{body.split("<!--below-->")[1]}' if "<!--below-->" in body else f'<div class="wrap prose"><h1>{h1}</h1>{f"<p class=lead>{lead}</p>" if lead else ""}{body.split("<!--tools-->")[0]}</div>{body.split("<!--tools-->")[1] if "<!--tools-->" in body else ""}') + f'''
 </main>
 <footer><div class="bar"><p>{NAME}. Free, with no sign-up.</p>{"" if name == "404" else '<p><a href="about.html">About</a><a href="privacy.html">Privacy</a></p>'}</div></footer>
 <div id="live" role="status"></div>
@@ -95,7 +113,7 @@ def page(name, title, about, h1, lead, body, tool="", scripts=(), style="", net=
 
 SAVED = '<p class="fine">Saved in this browser, so it’s here when you come back. Nothing is sent to us.</p>'
 NOJS = "<noscript><p>This tool needs JavaScript, which is turned off in your browser.</p></noscript>"
-RESULT = '<div class="card result">' + NOJS + '<output id="big" aria-describedby="said">–</output><p id="said" aria-live="polite"></p>{more}</div>'
+RESULT = '<div class="card result">' + NOJS + '<div class="score"><div id="ring"><output id="big" aria-describedby="said">–</output></div><p id="said" aria-live="polite"></p></div>{more}</div>'
 
 # ---------- Grades ----------
 def ask(i, label, small, value): return f'<label class="field">{label}<span class="unit"><input id="{i}" inputmode="decimal" autocomplete="off" value="{value}"></span><small>{small}</small></label>'
@@ -226,7 +244,7 @@ page("chicago-citation-generator", "Chicago citation generator: footnotes, 18th 
          ("When do I use the short footnote?", "The first time you cite a source, use the full note. After that, use the short one with the name, short title and page."), CHECK]) + tools("chicago-citation-generator"), "cite", ["cite"], style="chicago", net=NET)
 
 page("word-counter", "Word counter for essays, with pages and time", "Count words, characters, sentences and double-spaced pages, and see how long your essay or speech takes to read. Saves as you type.",
-     "<mark>Word</mark> counter", "Paste your essay, or write it here.", '<div class="split"><div id="tool" class="card stack"><label class="hide" for="text">Your text</label><textarea id="text" placeholder="Start typing or paste your text"></textarea><div class="two"><label class="field">Word goal<input id="goal" inputmode="numeric" autocomplete="off" placeholder="Such as 1500"></label></div><button class="quiet" type="button" id="clear">Clear</button></div><div>' + RESULT.format(more='<progress id="bar" max="1" value="0" aria-label="Progress to your goal" hidden></progress><table id="lines" class="words"><thead></thead><tbody></tbody></table><div id="often" hidden><h3>Words you use a lot</h3><ul id="often-list"></ul></div>') + SAVED + "</div></div><!--below-->" + faq([
+     "<mark>Word</mark> counter", "Paste your essay, or write it here.", '<div class="split"><div id="tool" class="card stack"><label class="hide" for="text">Your text</label><textarea id="text" placeholder="Start typing or paste your text"></textarea><div class="two"><label class="field">Word goal<input id="goal" inputmode="numeric" autocomplete="off" placeholder="Such as 1500"></label></div><button class="quiet" type="button" id="clear">Clear</button></div><div>' + RESULT.replace('<div id="ring">', "<div>").format(more='<progress id="bar" max="1" value="0" aria-label="Progress to your goal" hidden></progress><table id="lines" class="words"><thead></thead><tbody></tbody></table><div id="often" hidden><h3>Words you use a lot</h3><ul id="often-list"></ul></div>') + SAVED + "</div></div><!--below-->" + faq([
          ("How many pages is 1,000 words?", "About 3.6 pages double spaced, or a bit under 2 single spaced, in 12-point Times New Roman."),
          ("How long is a 5-minute speech?", "Around 650 words at a normal speaking speed of 130 words a minute. Practise out loud, because most people speed up when nervous."),
          ("Do references count in the word limit?", "Usually the reference list doesn’t and in-text citations do, but schools differ. Check your assignment."),

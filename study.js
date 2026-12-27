@@ -76,7 +76,7 @@ if (typeof document !== "undefined") {
     const go = p => { phase = p; left = s[p] * 60; ends = 0; clearInterval(tick); awake(false); show(); };
     function step() {
       left = Math.max(0, Math.ceil((ends - Date.now()) / 1000)); if (left) return show();
-      const was = phase; beep(); if (was === "focus") { const d = day(); s.days[d] = (s.days[d] || 0) + s.focus; round++; keep(); stats(); }
+      const was = phase; beep(); if (was === "focus") { confetti(); const d = day(); s.days[d] = (s.days[d] || 0) + s.focus; round++; keep(); stats(); }
       go(was === "focus" ? round % 4 ? "short" : "long" : "focus"); flash(was === "focus" ? "Time for a break." : "Break’s over. Back to it."); if (s.auto) start();
     }
     $("go").onclick = () => ends ? pause() : start(); $("reset").onclick = () => go(phase); $("skip").onclick = () => { if (phase === "focus") round++; go(phase === "focus" ? round % 4 ? "short" : "long" : "focus"); };

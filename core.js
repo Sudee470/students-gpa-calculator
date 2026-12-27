@@ -16,6 +16,19 @@ function answer(big, text, node = $("big")) {
   if (node.textContent !== big) { node.textContent = big; node.classList.remove("stroke"); void node.offsetWidth; node.classList.add("stroke"); }
   $("said").textContent = text;
 }
+// The ring around the answer. share is how full it is, from 0 to 1.
+function ring(share, mood = "") { const r = $("ring"); if (!r) return; r.style.setProperty("--share", clamp(share || 0, 0, 1)); r.dataset.mood = mood; }
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function confetti() {
+  if (calm()) return;
+  const box = make("div", null, "confetti"); box.ariaHidden = "true";
+  for (let i = 0; i < 46; i++) {
+    const bit = make("i"); box.append(bit);
+    bit.style.setProperty("--x", (Math.random() * 100).toFixed(1) + "vw"); bit.style.setProperty("--drift", (Math.random() * 160 - 80).toFixed(0) + "px");
+    bit.style.setProperty("--wait", (Math.random() * .5).toFixed(2) + "s"); bit.style.setProperty("--turn", (Math.random() * 900 + 300).toFixed(0) + "deg");
+  }
+  document.body.append(box); setTimeout(() => box.remove(), 3200);
+}
 function table(node, head, rows) {
   const top = make("tr"); top.append(...head.map(h => make("th", h, "", { scope: "col" })));
   node.tHead.replaceChildren(top);
