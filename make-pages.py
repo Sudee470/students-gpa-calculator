@@ -3,9 +3,10 @@
 import json
 from html import escape
 from pathlib import Path
+from schools import SCHOOLS
 
 NAME = "Students GPA Calculator"
-SITE = "https://studentsgpacalculator.pages.dev"  # change this if the site gets another address
+SITE = "https://studentsgpacalculator.ca"  # change this if the site gets another address
 HERE = Path(__file__).parent
 ADS = '<meta name="google-adsense-account" content="ca-pub-5485156668753678">'
 # Proves to Google Search Console that the site is ours. Keep it.
@@ -14,6 +15,7 @@ LOGO = '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path
 ICON = "data:image/svg+xml," + LOGO.replace('"', "'").replace("<svg ", "<svg xmlns='http://www.w3.org/2000/svg' ").replace("#", "%23").replace("<", "%3C").replace(">", "%3E")
 
 GROUPS = [
+    ("Canadian universities", "orange", [("gpa-scales-canada", "Compare all scales", "")] + [(u["slug"], u["short"], "") for u in SCHOOLS]),
     ("Grades", "yellow", [
         ("final-grade-calculator", "Final grade calculator", "What you need on the final"),
         ("index", "GPA calculator", "Term and overall GPA, with a goal planner"),
@@ -38,17 +40,23 @@ href = lambda n: "./" if n == "index" else n + ".html"
 listed = []
 
 def tools(now=""):
-    return '<section class="wrap" id="all"><h2>' + ("More free student tools" if now == "index" else "More tools") + "</h2>" + "".join(f'<h3>{g}</h3><ul class="tools {tone}">' + "".join(f'<li><a href="{href(n)}"><b>{t}</b><span>{d}</span></a></li>' for n, t, d in items if n != now) + "</ul>" for g, tone, items in GROUPS) + "</section>"
+    def group(g, tone, items):
+        items = [i for i in items if i[0] != now]
+        if tone == "orange": return f'<h3>{"GPA calculator for your university" if now == "index" else g}</h3><ul class="chips orange">' + "".join(f'<li><a href="{href(n)}">{t}</a></li>' for n, t, _ in sorted(items, key=lambda i: i[0] == "gpa-scales-canada")) + "</ul>"
+        return f'<h3>{g}</h3><ul class="tools {tone}">' + "".join(f'<li><a href="{href(n)}"><b>{t}</b><span>{d}</span></a></li>' for n, t, d in items) + "</ul>"
+    return '<section class="wrap" id="all"><h2>' + ("More free student tools" if now == "index" else "More tools") + "</h2>" + "".join(group(*g) for g in GROUPS) + "</section>"
 
 def faq(items): return '<section class="wrap"><h2>Common questions</h2>' + "".join(f"<h3>{q}</h3><p>{a}</p>" for q, a in items) + "</section>"
 
-def page(name, title, about, h1, lead, body, tool="", scripts=(), style="", net="'none'", kind="tool"):
+def page(name, title, about, h1, lead, body, tool="", scripts=(), style="", net="'none'", kind="tool", school=None):
     tone = TONE.get(name, "yellow"); url = f"{SITE}/{'' if name == 'index' else name}"; root = "/" if name == "404" else ""
     assert name == "404" or (len(title) <= 60 and 60 <= len(about) <= 165), (name, len(title), len(about))
     nav = "".join(f'<a href="{href(n)}"{" aria-current=page" if n == name else ""}><span>{t}</span></a>' for n, t in [("index", "GPA"), ("final-grade-calculator", "Final"), ("citation-generator", "Cite"), ("study-timer", "Timer")]) + ('<a href="#all">All tools</a>' if 'id="all"' in body else '<a href="./#all">All tools</a>')
     me = {"@type": "Person", "name": "Sudeep Bhattarai", "url": "https://sudeepbhattarai.pages.dev/"}
     data = {"@context": "https://schema.org", "@type": "WebApplication", "name": title, "url": url, "description": about, "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}} if kind == "tool" else {"@context": "https://schema.org", "@type": "Article", "headline": title, "description": about, "url": url, "author": me}
     if name == "index": data = [data, {"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": url}]
+    elif name != "404":
+        data = [data, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": NAME, "item": SITE + "/"}, {"@type": "ListItem", "position": 2, "name": title, "item": url}]}]
     search = '<meta name="robots" content="noindex">' if name == "404" else f'''<link rel="canonical" href="{url}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{NAME}">
@@ -70,7 +78,7 @@ def page(name, title, about, h1, lead, body, tool="", scripts=(), style="", net=
 <link rel="stylesheet" href="{root}style.css">
 {search}
 </head>
-<body class="{tone}"{f' data-tool="{tool}"' if tool else ""}{f' data-style="{style}"' if style else ""}>
+<body class="{tone}"{f' data-tool="{tool}"' if tool else ""}{f' data-style="{style}"' if style else ""}{f' data-school="{escape(json.dumps(school))}"' if school else ""}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><a class="brand" href="{root or "./"}">{LOGO}{NAME}</a>{"" if name == "404" else f'<nav aria-label="Main tools">{nav}</nav>'}</header>
 <main id="main">
@@ -101,11 +109,11 @@ page("final-grade-calculator", "Final grade calculator: what do I need on the fi
          ("What if the final replaces a midterm?", "Work it out twice. Once as normal, and once with the final’s weight and the midterm’s weight added together. Your course uses whichever is better."),
      ]) + tools("final-grade-calculator"), "final", ["grades"])
 
-GPA = lambda school: '<div class="split"><div id="tool" class="card"><div class="two"><label class="field">Grading scale<select id="scale"><option value="four">4.0 (A+ is 4.0)</option><option value="fourthree">4.3 (A+ is 4.3)</option><option value="twelve">12 points</option><option value="percent">Percent</option><option value="own">My school’s own scale</option></select></label></div><div id="own" hidden><p class="tip">Type the points your school gives for each letter.</p><div id="own-list"></div></div><div id="terms"></div><div class="btns"><button class="btn" type="button" id="add-term">' + ("Add a year" if school else "Add a term") + '</button><button class="quiet" type="button" id="clear">Start again</button></div></div><div>' + RESULT.format(more='<p id="note" class="note" hidden></p><div class="btns"><button class="btn" type="button" id="share">Copy a link to this</button></div>') + '<div class="card"><h2>Reach a goal</h2><div class="two"><label class="field">GPA I want<input id="goal-gpa" inputmode="decimal" autocomplete="off"></label><label class="field">Credits still to take<input id="goal-credits" inputmode="decimal" autocomplete="off"></label></div><p id="goal" class="note" aria-live="polite"></p><details><summary>I already have a GPA</summary><div class="two"><label class="field">GPA so far<input id="prior-gpa" inputmode="decimal" autocomplete="off"></label><label class="field">Credits so far<input id="prior-credits" inputmode="decimal" autocomplete="off"></label></div></details></div>' + SAVED + "</div></div>"
-page("index", "GPA calculator for college and university", "Free GPA calculator for students. Works with 4.0, 4.3, 12-point and percent scales, adds up every term, and shows what you need to reach your goal.",
+GPA = lambda school, unit="Credits", uni=False: '<div class="split"><div id="tool" class="card">' + ('' if uni else '<div class="two"><label class="field">Grading scale<select id="scale"><option value="four">4.0 (A+ is 4.0)</option><option value="fourthree">4.3 (A+ is 4.3)</option><option value="twelve">12 points</option><option value="percent">Percent</option><option value="own">My school’s own scale</option></select></label></div>') + '<div id="own" hidden><p class="tip">Type the points your school gives for each letter.</p><div id="own-list"></div></div><div id="terms"></div><div class="btns"><button class="btn" type="button" id="add-term">' + ("Add a year" if school else "Add a term") + '</button><button class="quiet" type="button" id="clear">Start again</button></div></div><div>' + RESULT.format(more='<p id="note" class="note" hidden></p><div class="btns"><button class="btn" type="button" id="share">Copy a link to this</button></div>') + '<div class="card"><h2>Reach a goal</h2><div class="two"><label class="field">GPA I want<input id="goal-gpa" inputmode="decimal" autocomplete="off"></label><label class="field">' + unit + ' still to take<input id="goal-credits" inputmode="decimal" autocomplete="off"></label></div><p id="goal" class="note" aria-live="polite"></p><details><summary>I already have a GPA</summary><div class="two"><label class="field">GPA so far<input id="prior-gpa" inputmode="decimal" autocomplete="off"></label><label class="field">' + unit + ' so far<input id="prior-credits" inputmode="decimal" autocomplete="off"></label></div></details></div>' + SAVED + "</div></div>"
+page("index", "GPA calculator for Canadian university and college", "Free GPA calculator for students in Canada and beyond. Use your own university’s scale, add up every term, and see what you need to reach your goal.",
      "<mark>GPA</mark> calculator for students", "Add your courses. Your GPA updates as you go.", GPA(False) + "<!--below-->" + tools("index") + faq([
          ("How do I work out GPA by hand?", "Multiply each grade’s points by the course’s credits, add those up, and divide by the total credits. An A (4.0) in a 3-credit course and a B (3.0) in a 4-credit course is (12 + 12) ÷ 7 = 3.43."),
-         ("Which scale should I pick?", "Look at your transcript or your school’s website. Most American colleges use 4.0. Some Canadian universities use 4.3, 12 points or percent. If yours is different, choose “My school’s own scale” and type in the points."),
+         ("Which scale should I pick?", 'Look at your transcript or your school’s website. Most American colleges use 4.0. Canadian universities each have their own, so <a href="gpa-scales-canada.html">find yours in the list</a>. If it isn’t there, choose “My school’s own scale” and type in the points.'),
          ("What about pass or fail courses?", "Leave the grade empty. They usually don’t count in a GPA."),
          ("What if I repeated a course?", "It depends on the school. Many count only the better or the newer grade, so enter just that one. Others average both."),
          ("How do I add earlier years?", "Open “I already have a GPA” and type your GPA and credits so far, or press “Add a term” to enter each one."),
@@ -130,10 +138,47 @@ page("grade-calculator", "Grade calculator: your class grade so far", "Add your 
 LINES = [("97–100", "A+", "4.0"), ("93–96", "A", "4.0"), ("90–92", "A−", "3.7"), ("87–89", "B+", "3.3"), ("83–86", "B", "3.0"), ("80–82", "B−", "2.7"), ("77–79", "C+", "2.3"), ("73–76", "C", "2.0"), ("70–72", "C−", "1.7"), ("67–69", "D+", "1.3"), ("63–66", "D", "1.0"), ("60–62", "D−", "0.7"), ("Below 60", "F", "0.0")]
 page("percent-to-gpa", "Percent to GPA converter and 4.0 scale chart", "Turn a percentage into a letter grade and a GPA on the 4.0 scale, with the full chart most American schools use.",
      "<mark>Percent</mark> to GPA", "The usual American 4.0 scale.", '<div class="split"><form id="tool" class="card ask" action="#">' + ask("percent", "My percentage", "Type any mark", 85) + "</form>" + RESULT.format(more="") + "</div><!--below-->" + '<section class="wrap"><h2>GPA scale chart</h2><table><thead><tr><th scope="col">Percent</th><th scope="col">Letter</th><th scope="col">GPA</th></tr></thead><tbody>' + "".join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in LINES) + "</tbody></table></section>" + faq([
-         ("Is this the same at every school?", "No. In Canada, for example, 85% is an A at many universities, but a B on this chart. Always use your own school’s chart for anything official."),
+         ("Is this the same at every school?", 'No. In Canada, for example, 85% is an A at many universities, but a B on this chart. <a href="gpa-scales-canada.html">See the Canadian scales</a>. Always use your own school’s chart for anything official.'),
          ("Can I turn my average into a GPA?", 'Not exactly. Convert each course first and then average, because a GPA is made from letter grades. The <a href="./">GPA calculator</a> does that for you.'),
          ("What if I’m applying to a school in another country?", "Send your marks as they are. The school converts them itself, or asks you to use a service such as WES."),
      ]) + tools("percent-to-gpa"), "percent", ["grades"])
+
+# ---------- Universities ----------
+minus = lambda l: l.replace("-", "−")
+pts = lambda u, p: f"{p}" if u["system"] in ("12-point", "10-point", "percent") else f"{p:.2f}" if u["system"] == "4.33" else f"{p:.1f}"
+def ranges(u):
+    low = [c for _, _, c in u["scale"]]
+    return [None if c is None else f"{c}–{100 if i == 0 else low[i - 1] - 1}" for i, c in enumerate(low)]
+def at(u, percent):
+    if u.get("percent"): return f"{percent}%"
+    return next((f"{pts(u, p)} ({minus(l)})" for l, p, c in u["scale"] if c is not None and percent >= c), "Set by instructor")
+def example(u):
+    w = u["weight"]; t = lambda v: f"{v:g}"
+    if u.get("percent"): rows = [("85%", 85, .5), ("78%", 78, .5), ("75% in a lab", 75, .25)]
+    else: get = {l: p for l, p, _ in u["scale"]}; rows = [("an A", get["A"], w), ("a B+", get["B+"], w), ("a C+", get["C+"], w * 2)]
+    total = sum(p * c for _, p, c in rows); credits = sum(c for *_, c in rows); value = total / credits
+    shown = f"{int(value * 100 + 1e-7) / 100:.2f}" if u.get("cut") else f"{value + 1e-9:.{u['places']}f}"
+    return f"<p>Say you get {rows[0][0]} ({t(rows[0][2])} {u['unit']}), {rows[1][0]} ({t(rows[1][2])}) and {rows[2][0]} ({t(rows[2][2])}).</p><p class=\"sample\">(" + " + ".join(f"{t(p)} × {t(c)}" for _, p, c in rows) + f") ÷ {t(credits)} = <b>{shown}{'%' if u.get('percent') else ''}</b></p>"
+for u in SCHOOLS:
+    r = ranges(u); has = r[0] is not None; perc = u.get("percent")
+    system = "percent average" if perc else f"{u['system']} scale"
+    want = "80" if perc else {4: "3.5", 4.3: "3.5", 4.33: "3.5", 12: "10", 10: "8"}[u["top"]]
+    data = {"id": u["slug"].split("-")[0], "top": u["top"], "unit": u["unit"], "weight": u["weight"], "want": want, "places": u["places"], "letters": [l for l, _, _ in u["scale"]], "points": [p for _, p, _ in u["scale"]]}
+    if has and not perc: data["ranges"] = r
+    for k in ("percent", "floor", "cut"):
+        if u.get(k): data[k] = u[k]
+    chart = "<table><thead><tr><th scope=\"col\">Letter</th>" + ("<th scope=\"col\">Percent</th>" if has else "") + f"<th scope=\"col\">{'Counts as' if perc else 'Points'}</th></tr></thead><tbody>" + "".join(f'<tr><th scope="row">{minus(l)}</th>' + (f"<td>{r[i]}</td>" if has else "") + f"<td>{pts(u, p)}</td></tr>" for i, (l, p, _) in enumerate(u["scale"])) + "</tbody></table>"
+    page(u["slug"], f"{u['short']} GPA calculator: {system}", f"Work out your {u['name']} {'average' if perc else 'GPA'} with the official {system}. Add every term, and see what you need to reach your goal.",
+         f"{u['short']} <mark>GPA</mark> calculator", ("Your average, the way Waterloo works it out." if perc else f"Uses {u['name'].replace('University of', 'the University of')}’s own {system}."),
+         GPA(False, u["unit"].capitalize(), True) + f'<!--below--><section class="wrap"><h2>How it works at {u["short"]}</h2><ul class="facts">' + "".join(f"<li>{f}</li>" for f in u["facts"]) + f'</ul></section><section class="wrap"><h2>{u["short"]} grading scale</h2>{chart}<p class="fine">Source: <a href="{u["url"]}">{u["page"]}</a>, checked December 2026. We aren’t connected to {u["name"].replace("University of", "the University of")}. Your transcript is always the official answer.</p></section><section class="wrap"><h2>An example</h2>{example(u)}</section>' + faq(u["qa"]) + tools(u["slug"]), "gpa", ["grades"], kind="tool", school=data)
+
+page("gpa-scales-canada", "GPA scales at Canadian universities, compared", "What 90, 85, 80, 75 and 70 percent are worth at 11 Canadian universities, from 4.0 and 4.33 to 10 and 12 points, with a calculator for each.",
+     "GPA scales at Canadian universities", "The same mark can be worth something different at every school.", '<div class="wide-table"><table class="compare"><thead><tr><th scope="col">University</th><th scope="col">Scale</th>' + "".join(f'<th scope="col">{p}%</th>' for p in (90, 85, 80, 75, 70)) + "</tr></thead><tbody>" + "".join(f'<tr><th scope="row"><a href="{href(u["slug"])}">{u["name"]}</a></th><td>{u["system"].capitalize()}</td>' + ("".join(f"<td>{at(u, p)}</td>" for p in (90, 85, 80, 75, 70)) if u["scale"][0][2] is not None else '<td colspan="5">Letters only. Your instructor sets the percent.</td>') + "</tr>" for u in SCHOOLS) + """</tbody></table></div>
+<p class="fine">From each university’s own page, checked December 2026. Choose a university for its full scale and the source.</p>
+<h2>What the table shows</h2><ul><li><b>An 85% can be a 3.9 or a 4.0.</b> U of T gives 4.0 from 85% up. York gives 3.9 and keeps 4.0 for 90%.</li><li><b>A 75% isn’t always the same letter.</b> At uOttawa it’s a B+. At U of T, York and McMaster it’s a B.</li><li><b>An A+ can go past 4.0.</b> It’s 4.3 at Queen’s, and 4.33 at TMU and SFU.</li></ul>
+<h2>Can I convert one scale to another?</h2><p>Not exactly. Dividing a 12-point GPA by 3 looks right but gives the wrong answer. An A at McMaster is 11, and 11 ÷ 3 is 3.67, but an A is 4.0 on most 4-point scales. Convert each course by its letter, then work out the average again.</p>
+<h2>Applying to medical or law school in Ontario?</h2><p>The application centre (OUAC) uses its own conversion table instead of your university’s GPA. Use <a href="https://www.ouac.on.ca/guide/omsas-gpa-calculations/">OUAC’s instructions</a> for that.</p>
+<h2>My university isn’t here</h2><p>Open the <a href="./">GPA calculator</a>, choose “My school’s own scale” and type the points from your transcript or calendar.</p><!--tools-->""" + tools("gpa-scales-canada"), kind="article")
 
 # ---------- Citations ----------
 def box(i, label, small="", kind="text", extra=""): return f'<label class="field"><span id="{i}-label">{label}</span><input id="{i}" type="{kind}" autocomplete="off"{extra}>{f"<small>{small}</small>" if small else ""}</label>'
@@ -230,7 +275,7 @@ page("how-to-study-for-finals", "How to study for finals: a two-week plan", "A s
 # ---------- Home and the rest ----------
 page("about", "About Students GPA Calculator and who made it", "Who made Students GPA Calculator, where the grading scales and citation rules come from, and how to report a problem.", "About", "", '''<p>Students GPA Calculator is a set of free tools for the parts of school that take time but aren’t the learning: working out grades, making citations and planning when to do what.</p>
 <p>It was made by Sudeep Bhattarai, an IT support specialist in Waterloo, Ontario. <a href="https://sudeepbhattarai.pages.dev/">See Sudeep’s portfolio</a>.</p>
-<h2>Where the rules come from</h2><ul><li><b>APA 7:</b> <a href="https://apastyle.apa.org/style-grammar-guidelines/references/examples">examples from the American Psychological Association</a>.</li><li><b>MLA 9:</b> <a href="https://style.mla.org/works-cited/citations-by-format/">the MLA Style Center</a>.</li><li><b>Chicago, 18th edition:</b> <a href="https://owl.purdue.edu/owl/research_and_citation/chicago_manual_18th_edition/cmos_formatting_and_style_guide/">Purdue University’s guide</a>.</li><li><b>Article and book details:</b> <a href="https://www.crossref.org/">Crossref</a> and <a href="https://openlibrary.org/">Open Library</a>, which are free public libraries of information.</li><li><b>GPA scales:</b> the ones schools use most. Yours may be different, so you can type in your own.</li></ul>
+<h2>Where the rules come from</h2><ul><li><b>APA 7:</b> <a href="https://apastyle.apa.org/style-grammar-guidelines/references/examples">examples from the American Psychological Association</a>.</li><li><b>MLA 9:</b> <a href="https://style.mla.org/works-cited/citations-by-format/">the MLA Style Center</a>.</li><li><b>Chicago, 18th edition:</b> <a href="https://owl.purdue.edu/owl/research_and_citation/chicago_manual_18th_edition/cmos_formatting_and_style_guide/">Purdue University’s guide</a>.</li><li><b>Article and book details:</b> <a href="https://www.crossref.org/">Crossref</a> and <a href="https://openlibrary.org/">Open Library</a>, which are free public libraries of information.</li><li><b>GPA scales:</b> each Canadian university’s own page, linked on its calculator. The other scales are the ones schools use most, and you can type in your own.</li></ul>
 <p>Students GPA Calculator isn’t connected to any of these groups or to your school. For anything official, use your school’s own numbers.</p>
 <h2>Report a problem</h2><p>Write on the <a href="https://github.com/Sudee470/students-gpa-calculator/issues">project page</a>. Say which tool you used and what went wrong. Anyone can read it, so leave out personal details.</p><!--tools-->''' + tools(), kind="plain")
 page("privacy", "Privacy at Students GPA Calculator", "What Students GPA Calculator does with your information: your grades, sources and plans stay in your own browser.", "Privacy", "", '''<p>Your grades, citations, essays and plans stay in your own browser, on your device. We can’t see them, and there are no accounts.</p>

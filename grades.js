@@ -9,13 +9,20 @@ const SCALES = {
   four: { top: 4, points: [4, 4, 3.7, 3.3, 3, 2.7, 2.3, 2, 1.7, 1.3, 1, .7, 0] },
   fourthree: { top: 4.3, points: [4.3, 4, 3.7, 3.3, 3, 2.7, 2.3, 2, 1.7, 1.3, 1, .7, 0] },
   twelve: { top: 12, points: [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0] },
-  percent: { top: 100 },
+  percent: { top: 100, percent: true },
   own: { top: 4 }
+};
+// A university's page brings its own letters and points.
+const lettersOf = scale => SCALES[scale].letters || LETTERS;
+const showGpa = (s, v) => {
+  const { places = 2, cut } = SCALES[s.scale]; if (s.scale === "percent") return tidy(v, 1) + "%";
+  return (cut ? Math.floor(v * 10 ** places + 1e-7) / 10 ** places : v + 1e-9).toFixed(places) + (SCALES[s.scale].percent ? "%" : "");
 };
 const EXTRA = { regular: 0, honors: .5, ap: 1 };
 const pointsFor = (s, row, weighted) => {
-  if (s.scale === "percent") { const p = num(row.g); return isNaN(p) ? NaN : clamp(p, 0, 120); }
-  const i = LETTERS.indexOf(row.g); if (i < 0) return NaN;
+  const { percent, floor = 0 } = SCALES[s.scale];
+  if (percent) { const p = num(row.g); return isNaN(p) ? NaN : clamp(p, floor, 120); }
+  const i = lettersOf(s.scale).indexOf(row.g); if (i < 0) return NaN;
   const p = s.scale === "own" ? num(s.own[i]) : SCALES[s.scale].points[i];
   return weighted && row.g !== "F" ? p + EXTRA[row.t] : p;
 };
@@ -90,37 +97,39 @@ if (typeof document !== "undefined") {
   }
 
   if (mode === "gpa" || mode === "hsgpa") {
-    const school = mode === "hsgpa", blank = () => ({ n: "", g: "", c: school ? "1" : "3", t: "regular" });
-    const fresh = () => ({ scale: "four", own: SCALES.four.points.map(String), prior: { gpa: "", credits: "" }, want: "3.5", next: school ? "6" : "15", terms: [{ n: school ? "Grade 11" : "Fall term", rows: [blank(), blank(), blank(), blank(), blank()] }] });
+    const school = mode === "hsgpa", uni = document.body.dataset.school ? JSON.parse(document.body.dataset.school) : null, unit = uni?.unit || "credits", key = uni ? mode + "-" + uni.id : mode;
+    if (uni) SCALES[uni.id] = uni;
+    const blank = () => ({ n: "", g: "", c: school ? "1" : String(uni?.weight || 3), t: "regular" });
+    const fresh = () => ({ scale: uni?.id || "four", own: SCALES.four.points.map(String), prior: { gpa: "", credits: "" }, want: uni?.want || "3.5", next: school ? "6" : String(5 * (uni?.weight || 3)), terms: [{ n: school ? "Grade 11" : "Fall term", rows: [blank(), blank(), blank(), blank(), blank()] }] });
     const str = (v, other) => typeof v === "string" || typeof v === "number" ? String(v).slice(0, 60) : other;
     const clean = o => { // anything can be in a shared link, so rebuild it piece by piece
       const f = fresh(); if (!o || !Array.isArray(o.terms)) return f;
-      return { scale: Object.hasOwn(SCALES, o.scale) ? o.scale : "four", own: f.own.map((v, i) => str(o.own?.[i], v)), prior: { gpa: str(o.prior?.gpa, ""), credits: str(o.prior?.credits, "") }, want: str(o.want, f.want), next: str(o.next, f.next),
+      return { scale: uni ? uni.id : Object.hasOwn(SCALES, o.scale) ? o.scale : "four", own: f.own.map((v, i) => str(o.own?.[i], v)), prior: { gpa: str(o.prior?.gpa, ""), credits: str(o.prior?.credits, "") }, want: str(o.want, f.want), next: str(o.next, f.next),
         terms: o.terms.slice(0, 20).map((t, i) => ({ n: str(t?.n, "Term " + (i + 1)), rows: (Array.isArray(t?.rows) ? t.rows : []).slice(0, 30).map(r => ({ n: str(r?.n, ""), g: str(r?.g, ""), c: str(r?.c, "3"), t: Object.hasOwn(EXTRA, r?.t) ? r.t : "regular" })) })) };
     };
     let shared = false, s;
     try { const h = location.hash.match(/^#g=(.+)$/); if (h) { s = clean(JSON.parse(decodeURIComponent(atob(h[1])))); shared = true; } } catch { /* a broken link just opens the calculator */ }
-    s = s || clean(load(mode));
+    s = s || clean(load(key));
     const run = () => {
       const { terms, all } = gpa(s, school), value = all.points / all.credits, top = s.scale === "own" ? Math.max(...s.own.map(num).filter(n => !isNaN(n))) : SCALES[s.scale].top;
-      const show = v => s.scale === "percent" ? tidy(v, 1) + "%" : v.toFixed(2);
-      if (!all.credits) answer("–", "Pick a grade for your first course to see your GPA.");
+      const percent = SCALES[s.scale].percent, show = v => showGpa(s, v), called = uni?.percent ? "average" : "GPA";
+      if (!all.credits) answer("–", `Pick a grade for your first course to see your ${called}.`);
       else if (school) { const plain = gpa(s, false).all; answer(show(value), `is your weighted GPA. Unweighted, it’s ${show(plain.points / plain.credits)}.`); }
-      else answer(show(value), `is your ${s.terms.length > 1 || num(s.prior.credits) > 0 ? "GPA over everything" : "GPA"}, from ${tidy(all.credits)} credits.`);
+      else answer(show(value), `is your ${s.terms.length > 1 || num(s.prior.credits) > 0 ? called + " over everything" : called}, from ${tidy(all.credits)} ${unit}.`);
       [...$("terms").children].forEach((f, i) => { const t = terms[i]; f.querySelector(".term-gpa").textContent = t.credits ? show(t.points / t.credits) : ""; });
-      const want = num(s.want), next = num(s.next), need = (want * (all.credits + next) - all.points) / next, most = top + (school && s.scale !== "percent" ? 1 : 0);
-      $("goal").textContent = !all.credits || isNaN(want) || !(next > 0) ? "Add your grades first, then set a goal." : need <= 0 ? "You’ll stay above that whatever happens." : need > most ? `That can’t be done in ${tidy(next)} credits. The best you could reach is ${show((all.points + most * next) / (all.credits + next))}.` : `You need to average ${show(need)} over your next ${tidy(next)} credits.`;
-      if (!shared) save(mode, s);
+      const want = num(s.want), next = num(s.next), need = (want * (all.credits + next) - all.points) / next, most = top + (school && !percent ? 1 : 0);
+      $("goal").textContent = !all.credits || isNaN(want) || !(next > 0) ? "Add your grades first, then set a goal." : need <= 0 ? "You’ll stay above that whatever happens." : need > most ? `That can’t be done in ${tidy(next)} ${unit}. The best you could reach is ${show((all.points + most * next) / (all.credits + next))}.` : `You need to average ${show(need)} over your next ${tidy(next)} ${unit}.`;
+      if (!shared) save(key, s);
     };
     const course = (t, r, j) => {
       const li = make("li", null, "row" + (school ? " with-type" : "")), set = key => e => { r[key] = e.target.value; run(); };
       const name = make("input", null, "wide", { value: r.n, placeholder: "Course", ariaLabel: `Course ${j + 1} name`, autocomplete: "off", oninput: set("n") });
       let grade;
-      if (s.scale === "percent") grade = make("input", null, "", { value: LETTERS.includes(r.g) ? "" : r.g, inputMode: "decimal", placeholder: "%", ariaLabel: `Course ${j + 1} percent`, autocomplete: "off", oninput: set("g") });
-      else { grade = make("select", null, "", { ariaLabel: `Course ${j + 1} grade`, onchange: set("g") }); grade.append(new Option("Grade", ""), ...LETTERS.map(l => new Option(l.replace("-", "−"), l))); grade.value = LETTERS.includes(r.g) ? r.g : ""; }
+      if (SCALES[s.scale].percent) grade = make("input", null, "", { value: isNaN(num(r.g)) ? "" : r.g, inputMode: "decimal", placeholder: "%", ariaLabel: `Course ${j + 1} percent`, autocomplete: "off", oninput: set("g") });
+      else { grade = make("select", null, "", { ariaLabel: `Course ${j + 1} grade`, onchange: set("g") }); grade.append(new Option("Grade", ""), ...lettersOf(s.scale).map((l, i) => new Option(l.replace("-", "−") + (uni?.ranges?.[i] ? "\u2003\u2003\u2003\u2003" + uni.ranges[i] + "%" : ""), l))); grade.value = lettersOf(s.scale).includes(r.g) ? r.g : ""; }
       li.append(name, grade);
       if (school) { const type = make("select", null, "type", { ariaLabel: `Course ${j + 1} level`, onchange: set("t") }); type.append(new Option("Regular", "regular"), new Option("Honors", "honors"), new Option("AP or IB", "ap")); type.value = r.t; li.append(type); }
-      li.append(make("input", null, "credits", { value: r.c, inputMode: "decimal", ariaLabel: `Course ${j + 1} credits`, autocomplete: "off", oninput: set("c") }), make("button", "×", "x", { type: "button", ariaLabel: `Remove course ${j + 1}`, onclick: () => { t.rows.splice(j, 1); if (!t.rows.length) t.rows.push(blank()); draw(); } }));
+      li.append(make("input", null, "credits", { value: r.c, inputMode: "decimal", ariaLabel: `Course ${j + 1} ${unit}`, autocomplete: "off", oninput: set("c") }), make("button", "×", "x", { type: "button", ariaLabel: `Remove course ${j + 1}`, onclick: () => { t.rows.splice(j, 1); if (!t.rows.length) t.rows.push(blank()); draw(); } }));
       return li;
     };
     const draw = () => {
@@ -129,17 +138,17 @@ if (typeof document !== "undefined") {
         box.append(make("legend", t.n || `Term ${i + 1}`, "hide"));
         head.append(make("input", null, "term-name", { value: t.n, ariaLabel: `Name of term ${i + 1}`, autocomplete: "off", oninput: e => { t.n = e.target.value; run(); } }), make("output", "", "term-gpa"));
         if (s.terms.length > 1) head.append(make("button", "Remove", "quiet", { type: "button", ariaLabel: `Remove ${t.n || "term " + (i + 1)}`, onclick: () => { s.terms.splice(i, 1); draw(); } }));
-        const labels = make("div", null, "row labels" + (school ? " with-type" : "")); labels.ariaHidden = "true"; labels.append(make("span", "Course"), make("span", "Grade"), ...(school ? [make("span", "Level")] : []), make("span", "Credits"), make("span", ""));
+        const labels = make("div", null, "row labels" + (school ? " with-type" : "")); labels.ariaHidden = "true"; labels.append(make("span", "Course"), make("span", "Grade"), ...(school ? [make("span", "Level")] : []), make("span", unit[0].toUpperCase() + unit.slice(1)), make("span", ""));
         list.append(...t.rows.map((r, j) => course(t, r, j)));
         box.append(head, labels, list, make("button", "Add a course", "btn", { type: "button", onclick: () => { t.rows.push(blank()); draw(); $("terms").children[i].querySelector("ul").lastElementChild.querySelector("input").focus(); } }));
         return box;
       }));
-      $("scale").value = s.scale; $("own").hidden = s.scale !== "own";
+      if (!uni) $("scale").value = s.scale; $("own").hidden = s.scale !== "own";
       $("own-list").replaceChildren(...LETTERS.map((l, i) => { const lab = make("label", l.replace("-", "−")); lab.append(make("input", null, "", { value: s.own[i], inputMode: "decimal", autocomplete: "off", oninput: e => { s.own[i] = e.target.value; run(); } })); return lab; }));
       for (const [id, o, k] of [["prior-gpa", s.prior, "gpa"], ["prior-credits", s.prior, "credits"], ["goal-gpa", s, "want"], ["goal-credits", s, "next"]]) { $(id).value = o[k]; $(id).oninput = e => { o[k] = e.target.value; run(); }; }
       run();
     };
-    $("scale").onchange = e => { s.scale = e.target.value; draw(); };
+    if (!uni) $("scale").onchange = e => { s.scale = e.target.value; draw(); };
     $("add-term").onclick = () => { s.terms.push({ n: "Term " + (s.terms.length + 1), rows: [blank(), blank(), blank(), blank(), blank()] }); draw(); $("terms").lastElementChild.querySelector("input").focus(); };
     $("clear").onclick = () => { if (!confirm("Clear all your courses and start again?")) return; s = fresh(); shared = false; history.replaceState(null, "", location.pathname); draw(); };
     $("share").onclick = () => copy(location.href.split("#")[0] + "#g=" + btoa(encodeURIComponent(JSON.stringify(s))));

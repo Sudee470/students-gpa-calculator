@@ -2,10 +2,10 @@
 /* Ink on graph paper. Each group of tools has its own highlighter. */
 :root {
   --page: #f5f6fd; --grid: #e3e6f7; --card: #fff; --ink: #1b1b3a; --soft: #5a5c7c; --line: #d9dcef; --edge: #8286ab; --pen: #3a35d0; --on-pen: #fff; --bad: #b3264a;
-  --yellow: #ffe94a; --pink: #ffabd6; --green: #9cf0b0; --blue: #9fdcff; --hl: var(--yellow); color-scheme: light dark;
+  --yellow: #ffe94a; --pink: #ffabd6; --green: #9cf0b0; --blue: #9fdcff; --orange: #ffc27d; --hl: var(--yellow); color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) { :root { --page: #15152b; --grid: #1f1f3d; --card: #20203c; --ink: #f1f1fc; --soft: #b0b2d2; --line: #363659; --edge: #7a7ca6; --pen: #aaa7ff; --on-pen: #15152b; --bad: #ff9db3; } }
-.pink { --hl: var(--pink); } .green { --hl: var(--green); } .blue { --hl: var(--blue); } .yellow { --hl: var(--yellow); }
+.pink { --hl: var(--pink); } .green { --hl: var(--green); } .blue { --hl: var(--blue); } .yellow { --hl: var(--yellow); } .orange { --hl: var(--orange); }
 *, ::before, ::after { box-sizing: border-box; margin: 0; } [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; } body { background: var(--page); color: var(--ink); font: 400 16.5px/1.55 Atkinson, system-ui, sans-serif; }
 button, input, select, textarea { font: inherit; color: inherit; } a { color: var(--pen); text-underline-offset: .2em; }
@@ -60,7 +60,10 @@ footer { margin-top: 2.5rem; border-top: 1px solid var(--line); color: var(--sof
 .checks { display: grid; margin-top: .8rem; text-align: left; } .checks label { display: flex; align-items: center; gap: .6rem; min-height: 44px; } #terms { margin-top: 1.2rem; }
 
 /* Safari draws its own small menus and date boxes unless told not to. */
-select { appearance: none; -webkit-appearance: none; padding-right: 1.7rem !important; text-overflow: ellipsis; background: linear-gradient(45deg, transparent 50%, var(--soft) 50%) right .95rem center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, var(--soft) 50%) right .6rem center / 6px 6px no-repeat, var(--card); }
+select { appearance: none; -webkit-appearance: none; padding-right: 1.7rem !important; text-overflow: clip; background: linear-gradient(45deg, transparent 50%, var(--soft) 50%) right .95rem center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, var(--soft) 50%) right .6rem center / 6px 6px no-repeat, var(--card); }
 input[type=date] { appearance: none; -webkit-appearance: none; min-width: 0; } input::-webkit-datetime-edit, input::-webkit-datetime-edit-fields-wrapper { color: var(--ink); }
 @media (max-width: 380px) { .brand { font-size: 1.05rem; } .two:has([type=date]) { grid-template-columns: 1fr; } }
 .split > .card + .card, .plan:first-child { margin-top: 0; } .two { align-items: start; } .two .field { align-content: start; }
+.chips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; } .chips a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; background: var(--card); border: 1px solid var(--line); border-bottom: 4px solid var(--hl); border-radius: 8px; color: inherit; font-weight: 600; text-decoration: none; } .chips a:hover { border-color: var(--hl); text-decoration: underline; }
+.facts li + li { margin-top: .4rem; } section.wrap > table { max-width: 34rem; } .wide-table { overflow-x: auto; } .compare { min-width: 46rem; } .compare td, .compare th { text-align: left; } h2 + .wide-table { margin-top: .7rem; }
+p + .sample { margin-top: .6rem; }
