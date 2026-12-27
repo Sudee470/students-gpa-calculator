@@ -94,3 +94,5 @@ footer { background: #1b1b3a; color: #d5d7ee; border: 0; } footer p { margin: 0;
 @media print { .art, .confetti { display: none !important; } }
 .orange { --wash: 17%; } @media (prefers-color-scheme: dark) { .orange { --wash: 7%; } .desk { --grid: color-mix(in srgb, var(--hl) 14%, var(--page)); border-color: var(--line); } }
 .tools a { border-left-color: var(--line); }
+.share-box { margin: auto; padding: 1rem; width: min(26rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); } .share-box[open] { animation: arrive .25s ease-out; } @keyframes arrive { from { opacity: 0; transform: translateY(16px) scale(.97); } } .share-box::backdrop { background: rgb(27 27 58 / 55%); } .share-box canvas { display: block; width: 100%; height: auto; border-radius: 10px; }
+footer .btn { background: transparent; color: #fff; border-color: #8286ab; }
