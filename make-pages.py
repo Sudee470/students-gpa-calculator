@@ -10,7 +10,7 @@ SITE = "https://studentsgpacalculator.ca"  # change this if the site gets anothe
 HERE = Path(__file__).parent
 ADS = '<meta name="google-adsense-account" content="ca-pub-5485156668753678">'
 # Proves to Google Search Console that the site is ours. Keep it.
-VERIFY = '<meta name="google-site-verification" content="YkO22oviM1tG976WOFwX5mRJ7NPsZsrnIWrN34kF9Ug">'
+VERIFY = '<meta name="google-site-verification" content="FJ97373cVQq3xipMO-sh_xw3w4wHQhXZt0ckQtVYHDs">'
 LOGO = '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path fill="#ffabd6" d="M6 3h5v12H6z"/><path fill="#ffe94a" d="M13.500 1h5v14h-5z"/><path fill="#9cf0b0" d="M21 4h5v11h-5z"/><path fill="#3a35d0" d="M2 12h28v15a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z"/><path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" d="M12 21h8"/></svg>'
 
 GROUPS = [
