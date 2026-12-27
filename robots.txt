@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://studentsgpacalculator.pages.dev/sitemap.xml
